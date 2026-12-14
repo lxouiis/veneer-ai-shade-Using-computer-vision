@@ -352,6 +352,19 @@ def jump_to_first_unreviewed(reviews_db):
     st.session_state.current_index = 0  # everything reviewed - just start from the top
 
 
+def find_next_flagged(reviews_db, after_index):
+    # Searches forward from just after the current photo, wrapping around to
+    # the start, so "Next flagged" always finds the nearest one regardless of
+    # where she currently is - no need to know or guess an index number.
+    image_list = st.session_state.image_list
+    n = len(image_list)
+    for offset in range(1, n + 1):
+        i = (after_index + offset) % n
+        if status_of(image_list[i]["name"], reviews_db) == "needs_review":
+            return i
+    return None
+
+
 # --------------------------------------------------------------------------
 # MODEL LOADING (cached across reruns - Streamlit reruns the whole script on
 # every button click, so without caching this would reload both models,
@@ -632,21 +645,20 @@ def main():
                      disabled=st.session_state.current_index == len(image_list) - 1):
             _go_to(st.session_state.current_index + 1)
 
-    # ---- Jump straight to a photo number ----
+    # ---- Jump straight to the next flagged-for-review photo ----
     # Clicking Previous/Next repeatedly from, say, 97 back to 3 would walk
     # through every photo in between (each one a fresh load/compute if it
-    # isn't cached). A direct jump just sets current_index once and loads
-    # only that one photo - same cost as opening it normally.
-    jump_col, jump_btn_col = st.columns([3, 1])
-    with jump_col:
-        jump_target = st.number_input(
-            "Jump to photo #", min_value=1, max_value=len(image_list),
-            value=st.session_state.current_index + 1, step=1,
-            label_visibility="collapsed", key="jump_target_input",
-        )
-    with jump_btn_col:
-        if st.button("Go", use_container_width=True):
-            _go_to(int(jump_target) - 1)
+    # isn't cached). This scans the already-loaded status list (no extra
+    # Drive calls) and jumps directly to the next one marked "needs_review" -
+    # same cost as opening it normally, nothing in between gets touched.
+    flagged_target = find_next_flagged(reviews_db, st.session_state.current_index)
+    if st.button(
+        f"🚩 Next flagged for review"
+        + (f" (Image {flagged_target + 1})" if flagged_target is not None else " - none left"),
+        use_container_width=True,
+        disabled=flagged_target is None,
+    ):
+        _go_to(flagged_target)
 
     col1, col2 = st.columns(2)
     with col1:

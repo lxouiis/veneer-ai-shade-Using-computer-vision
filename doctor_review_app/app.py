@@ -632,6 +632,22 @@ def main():
                      disabled=st.session_state.current_index == len(image_list) - 1):
             _go_to(st.session_state.current_index + 1)
 
+    # ---- Jump straight to a photo number ----
+    # Clicking Previous/Next repeatedly from, say, 97 back to 3 would walk
+    # through every photo in between (each one a fresh load/compute if it
+    # isn't cached). A direct jump just sets current_index once and loads
+    # only that one photo - same cost as opening it normally.
+    jump_col, jump_btn_col = st.columns([3, 1])
+    with jump_col:
+        jump_target = st.number_input(
+            "Jump to photo #", min_value=1, max_value=len(image_list),
+            value=st.session_state.current_index + 1, step=1,
+            label_visibility="collapsed", key="jump_target_input",
+        )
+    with jump_btn_col:
+        if st.button("Go", use_container_width=True):
+            _go_to(int(jump_target) - 1)
+
     col1, col2 = st.columns(2)
     with col1:
         st.image(original_image, caption="Original photo", use_container_width=True)

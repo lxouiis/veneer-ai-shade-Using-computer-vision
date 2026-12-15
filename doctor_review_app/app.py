@@ -632,6 +632,7 @@ def main():
     with nav_prev:
         if st.button("← Previous", use_container_width=True,
                      disabled=st.session_state.current_index == 0):
+            st.session_state.pop("return_to_index", None)
             _go_to(st.session_state.current_index - 1)
     with nav_pos:
         st.markdown(
@@ -643,6 +644,7 @@ def main():
     with nav_next:
         if st.button("Next →", use_container_width=True,
                      disabled=st.session_state.current_index == len(image_list) - 1):
+            st.session_state.pop("return_to_index", None)
             _go_to(st.session_state.current_index + 1)
 
     # ---- Jump straight to the next flagged-for-review photo ----
@@ -658,6 +660,7 @@ def main():
         use_container_width=True,
         disabled=flagged_target is None,
     ):
+        st.session_state.return_to_index = st.session_state.current_index
         _go_to(flagged_target)
 
     col1, col2 = st.columns(2)
@@ -1163,10 +1166,16 @@ def _go_to(index):
 
 
 def _advance_after_review():
-    # Moves forward one image after a decision, same as flipping to the next
-    # photo in the stack - stops at the end rather than wrapping, so she
-    # gets a clear "that's everything" signal instead of looping forever.
-    if st.session_state.current_index < len(st.session_state.image_list) - 1:
+    # If she got here via "Next flagged for review," go back to wherever she
+    # was before that jump instead of just stepping forward one - that's the
+    # photo she actually wants to keep working through.
+    return_to = st.session_state.pop("return_to_index", None)
+    if return_to is not None:
+        st.session_state.current_index = return_to
+    # Otherwise, move forward one image after a decision, same as flipping to
+    # the next photo in the stack - stops at the end rather than wrapping, so
+    # she gets a clear "that's everything" signal instead of looping forever.
+    elif st.session_state.current_index < len(st.session_state.image_list) - 1:
         st.session_state.current_index += 1
     st.session_state.stage = "predicting"
     st.rerun()

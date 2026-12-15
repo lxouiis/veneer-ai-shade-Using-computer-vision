@@ -663,6 +663,22 @@ def main():
         st.session_state.return_to_index = st.session_state.current_index
         _go_to(flagged_target)
 
+    # ---- Jump straight to a specific photo number ----
+    # Same idea as "Next flagged" - sets current_index once and loads only
+    # that one photo, instead of clicking Previous/Next through everything
+    # in between.
+    jump_col, jump_btn_col = st.columns([3, 1])
+    with jump_col:
+        jump_target = st.number_input(
+            "Jump to photo #", min_value=1, max_value=len(image_list),
+            value=st.session_state.current_index + 1, step=1,
+            label_visibility="collapsed", key="jump_target_input",
+        )
+    with jump_btn_col:
+        if st.button("Go", use_container_width=True):
+            st.session_state.pop("return_to_index", None)
+            _go_to(int(jump_target) - 1)
+
     col1, col2 = st.columns(2)
     with col1:
         st.image(original_image, caption="Original photo", use_container_width=True)
